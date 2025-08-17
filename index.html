@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bina Ayat, Bina Perenggan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1f2937;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            /* Vibrant gradient background */
+            background: linear-gradient(135deg, #f06d06, #ff8c00, #ffc83d, #ffc83d, #ff8c00, #f06d06);
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+        }
+
+        @keyframes gradient-animation {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            padding: 2rem;
+            max-width: 900px;
+            width: 100%;
+            border: 4px solid #fff;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: #0077c9;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #005a96;
+        }
+
+        p {
+            font-size: 1.125rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .sentence-area {
+            min-height: 80px;
+            border: 3px dashed #9ca3af;
+            border-radius: 1rem;
+            margin: 2rem auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 1rem;
+            transition: background-color 0.3s;
+            background-color: #f8f8f8;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .sentence-area.drag-over {
+            background-color: #dbeafe;
+        }
+        .sentence-area .block {
+            margin: 0.5rem;
+        }
+
+        .shuffled-block-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        /* Styling for the sentence blocks with various colors */
+        .block {
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+            user-select: none;
+            text-align: center;
+            font-size: 1.125rem;
+            font-weight: 600;
+            border: 2px solid #fff;
+            color: #fff;
+            filter: brightness(1);
+        }
+        .block:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+            filter: brightness(1.1);
+        }
+        .block.clicked {
+            transform: scale(0.95);
+            filter: brightness(0.8);
+        }
+
+        /* Define new color palettes for blocks */
+        .block-color-1 { background-color: #ff6347; } /* Tomato */
+        .block-color-2 { background-color: #ffb86c; } /* Pastel Orange */
+        .block-color-3 { background-color: #a4e4d5; } /* Mint Green */
+        .block-color-4 { background-color: #87cefa; } /* Sky Blue */
+        .block-color-5 { background-color: #da70d6; } /* Orchid */
+        .block-color-6 { background-color: #ff91a4; } /* Pastel Pink */
+
+        .action-btn, .topic-btn {
+            color: #fff;
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1.5rem;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .action-btn:hover, .topic-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.25);
+        }
+        .action-btn {
+            background: linear-gradient(45deg, #22c55e, #10b981); /* Green Gradient */
+        }
+        .action-btn:active {
+            transform: translateY(0);
+        }
+        
+        .reset-btn {
+            background: linear-gradient(45deg, #ef4444, #dc2626); /* Red Gradient */
+            color: #fff;
+            padding: 0.5rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1rem;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.25);
+        }
+        .reset-btn:active {
+            transform: translateY(0);
+        }
+        
+        .topic-btn-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .topic-btn {
+            background: linear-gradient(45deg, #3b82f6, #6366f1); /* Blue/Purple Gradient */
+            padding: 0.5rem 1.5rem;
+            font-size: 1rem;
+        }
+        .topic-btn.active {
+            background: linear-gradient(45deg, #1d4ed8, #4f46e5);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transform: scale(1.05);
+        }
+
+        .feedback-message {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            min-height: 40px;
+            transition: color 0.3s, transform 0.3s;
+        }
+        .feedback-message.correct {
+            color: #16a34a;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .feedback-message.incorrect {
+            color: #dc2626;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .feedback-message.incomplete {
+            color: #f59e0b;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Styling for the paragraph display */
+        .paragraph-sentence {
+            display: block;
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+            padding: 0.5rem;
+            background-color: #e0f2fe; /* Light blue background for each sentence */
+            border-radius: 0.5rem;
+            transition: background-color 0.5s ease-in-out;
+        }
+        
+        /* CSS for the cheering effect */
+        .cheer-up {
+            animation: cheer-up-animation 1s ease-in-out forwards;
+        }
+
+        @keyframes cheer-up-animation {
+            0% {
+                transform: scale(1);
+                color: #22c55e;
+            }
+            50% {
+                transform: scale(1.2);
+                color: #10b981;
+            }
+            100% {
+                transform: scale(1);
+                color: #16a34a;
+            }
+        }
+        
+        /* New styles for the custom paragraph section */
+        #custom-paragraph-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 2px solid #e5e7eb;
+            text-align: left;
+        }
+        #custom-paragraph-textarea {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 2px solid #d1d5db;
+            resize: vertical;
+            font-size: 1rem;
+            min-height: 150px;
+        }
+        #custom-paragraph-topic {
+            width: 100%;
+            height: 48px;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            border: 2px solid #d1d5db;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        #use-custom-btn {
+            background: linear-gradient(45deg, #1d4ed8, #4f46e5); /* Blue/Purple Gradient */
+            padding: 0.75rem 2rem;
+            font-weight: 700;
+            border-radius: 9999px;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1rem;
+        }
+        #use-custom-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.25);
+        }
+        #use-custom-btn:active {
+            transform: translateY(0);
+        }
+        .custom-note {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-top: 0.5rem;
+        }
+
+        /* Mode Selection UI */
+        .mode-selection-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .mode-btn {
+            background-color: #e5e7eb;
+            color: #4b5563;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s, transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+        }
+        .mode-btn:hover {
+            background-color: #d1d5db;
+        }
+        .mode-btn.active {
+            background-color: #0077c9;
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        /* Hide sections based on mode */
+        .hidden-mode {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1 id="game-title">Bina Ayat, Bina Perenggan</h1>
+        <p id="game-subtitle">Bina perenggan yang betul dengan menyusun ayat.</p>
+
+        <!-- Mode Selection Buttons -->
+        <div class="mode-selection-container">
+            <button id="murid-mode-btn" class="mode-btn active">Murid</button>
+            <button id="guru-mode-btn" class="mode-btn">Guru</button>
+        </div>
+
+        <!-- Student Mode Content -->
+        <div id="murid-mode-content">
+            <h2 class="text-xl font-bold mt-4">Pilih Topik:</h2>
+            <div id="topic-btn-container" class="topic-btn-container">
+                <!-- Topic selection buttons will be dynamically added here -->
+            </div>
+
+            <h2 id="topic-title" class="mt-8"></h2>
+            <h3 class="text-xl font-bold mt-4">Perenggan</h3>
+            <div id="paragraph-display" class="bg-gray-100 p-4 rounded-lg mb-4 text-left min-h-[100px] text-lg leading-relaxed">
+                <!-- Correct sentences will appear here as a flowing paragraph -->
+            </div>
+
+            <div id="sentence-area" class="sentence-area">
+                <span class="text-gray-400">Klik blok untuk meletakkan ayat di sini...</span>
+            </div>
+
+            <!-- This is the container for all the shuffled sentence blocks -->
+            <div id="shuffled-block-container" class="shuffled-block-container">
+                <!-- Word blocks will be dynamically loaded here -->
+            </div>
+
+            <div class="flex justify-center gap-4 mt-8">
+                <button id="check-btn" class="action-btn">Semak Ayat</button>
+                <button id="reset-btn" class="reset-btn">Mula Semula</button>
+            </div>
+
+            <div id="feedback-message" class="feedback-message"></div>
+        </div>
+
+        <!-- Teacher Mode Content (hidden by default) -->
+        <div id="guru-mode-content" class="hidden-mode">
+            <h2 class="text-xl font-bold">Perenggan Tersuai</h2>
+            <p class="custom-note">Dalam kotak teks di bawah, anda boleh salin dan tampal perenggan anda dari Excel.</p>
+            <p class="custom-note">Format: Baris pertama untuk 'Topik'. Mulai baris kedua, setiap baris untuk satu ayat. Satu sel untuk satu perkataan.</p>
+            <input type="text" id="custom-paragraph-topic" placeholder="Masukkan topik perenggan...">
+            <textarea id="custom-paragraph-textarea" placeholder="Tampal kandungan Excel anda di sini...
+Contoh:
+Makanan kegemaran saya ialah nasi lemak.
+Saya suka makan nasi lemak.
+Nasi lemak adalah makanan popular."></textarea>
+            <button id="use-custom-btn">Guna Perenggan Saya</button>
+        </div>
+    </div>
+
+    <script>
+        // Game data definition with pre-defined paragraphs
+        const paragraphsData = [
+            {
+                topic: 'Kucing Saya',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-1', type: 'subjek', text: 'Kucing' },
+                            { id: 'subjek-2', type: 'subjek', text: 'saya' },
+                            { id: 'verb-1', type: 'kata_kerja', text: 'bernama' },
+                            { id: 'objek-1', type: 'objek', text: 'Milo' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-3', type: 'subjek', text: 'Dia' },
+                            { id: 'verb-2', type: 'kata_kerja', text: 'sangat' },
+                            { id: 'verb-3', type: 'kata_kerja', text: 'suka' },
+                            { id: 'objek-2', type: 'objek', text: 'makan' },
+                            { id: 'objek-3', type: 'objek', text: 'ikan' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-4', type: 'subjek', text: 'Milo' },
+                            { id: 'verb-4', type: 'kata_kerja', text: 'suka' },
+                            { id: 'verb-5', type: 'kata_kerja', text: 'bermain' },
+                            { id: 'objek-4', type: 'objek', text: 'dengan' },
+                            { id: 'objek-5', type: 'objek', text: 'bola' },
+                            { id: 'objek-6', type: 'objek', text: 'bulu' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-5', type: 'subjek', text: 'Dia' },
+                            { id: 'verb-6', type: 'kata_kerja', text: 'suka' },
+                            { id: 'verb-7', type: 'kata_kerja', text: 'tidur' },
+                            { id: 'objek-7', type: 'objek', text: 'di' },
+                            { id: 'objek-8', type: 'objek', text: 'dalam' },
+                            { id: 'objek-9', type: 'objek', text: 'kotak' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-6', type: 'subjek', text: 'Milo' },
+                            { id: 'verb-8', type: 'kata_kerja', text: 'adalah' },
+                            { id: 'objek-10', type: 'objek', text: 'kucing' },
+                            { id: 'objek-11', type: 'objek', text: 'kesayangan' },
+                            { id: 'objek-12', type: 'objek', text: 'saya' }
+                        ]
+                    }
+                ]
+            },
+            {
+                topic: 'Cuti Sekolah',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-7', type: 'subjek', text: 'Cuti' },
+                            { id: 'subjek-8', type: 'subjek', text: 'sekolah' },
+                            { id: 'verb-9', type: 'kata_kerja', text: 'telah' },
+                            { id: 'verb-10', type: 'kata_kerja', text: 'bermula' },
+                            { id: 'objek-13', type: 'objek', text: 'sejak' },
+                            { id: 'objek-14', type: 'objek', text: 'semalam' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-9', type: 'subjek', text: 'Saya' },
+                            { id: 'subjek-10', type: 'subjek', text: 'dan' },
+                            { id: 'subjek-11', type: 'subjek', text: 'keluarga' },
+                            { id: 'verb-11', type: 'kata_kerja', text: 'pergi' },
+                            { id: 'objek-15', type: 'objek', text: 'ke' },
+                            { id: 'objek-16', type: 'objek', text: 'pulau' },
+                            { id: 'objek-17', type: 'objek', text: 'yang' },
+                            { id: 'objek-18', type: 'objek', text: 'indah' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-12', type: 'subjek', text: 'Kami' },
+                            { id: 'verb-12', type: 'kata_kerja', text: 'mandi' },
+                            { id: 'subjek-13', type: 'subjek', text: 'dan' },
+                            { id: 'verb-13', type: 'kata_kerja', text: 'bermain' },
+                            { id: 'objek-19', type: 'objek', text: 'di' },
+                            { id: 'objek-20', type: 'objek', text: 'pantai' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-14', type: 'subjek', text: 'Kami' },
+                            { id: 'verb-14', type: 'kata_kerja', text: 'bina' },
+                            { id: 'objek-21', type: 'objek', text: 'istana' },
+                            { id: 'objek-22', type: 'objek', text: 'pasir' },
+                            { id: 'objek-23', type: 'objek', text: 'di' },
+                            { id: 'objek-24', type: 'objek', text: 'tepi' },
+                            { id: 'objek-25', type: 'objek', text: 'pantai' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-15', type: 'subjek', text: 'Ayah' },
+                            { id: 'subjek-16', type: 'subjek', text: 'saya' },
+                            { id: 'verb-15', type: 'kata_kerja', text: 'mengambil' },
+                            { id: 'objek-26', type: 'objek', text: 'banyak' },
+                            { id: 'objek-27', type: 'objek', text: 'gambar' }
+                        ]
+                    }
+                ]
+            },
+            {
+                topic: 'Hobi Saya',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-17', type: 'subjek', text: 'Hobi' },
+                            { id: 'subjek-18', type: 'subjek', text: 'saya' },
+                            { id: 'verb-16', type: 'kata_kerja', text: 'ialah' },
+                            { id: 'objek-28', type: 'objek', text: 'membaca' },
+                            { id: 'objek-29', type: 'objek', text: 'buku' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-19', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-17', type: 'kata_kerja', text: 'suka' },
+                            { id: 'verb-18', type: 'kata_kerja', text: 'pergi' },
+                            { id: 'objek-30', type: 'objek', text: 'ke' },
+                            { id: 'objek-31', type: 'objek', text: 'perpustakaan' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-20', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-19', type: 'kata_kerja', text: 'sering' },
+                            { id: 'verb-20', type: 'kata_kerja', text: 'membaca' },
+                            { id: 'objek-32', type: 'objek', text: 'buku' },
+                            { id: 'objek-33', type: 'objek', text: 'cerita' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-21', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-21', type: 'kata_kerja', text: 'juga' },
+                            { id: 'verb-22', type: 'kata_kerja', text: 'suka' },
+                            { id: 'objek-34', type: 'objek', text: 'berkebun' },
+                            { id: 'objek-35', type: 'objek', text: 'di' },
+                            { id: 'objek-36', type: 'objek', text: 'halaman' },
+                            { id: 'objek-37', type: 'objek', text: 'rumah' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-22', type: 'subjek', text: 'Hobi' },
+                            { id: 'subjek-23', type: 'subjek', text: 'ini' },
+                            { id: 'verb-23', type: 'kata_kerja', text: 'memberi' },
+                            { id: 'objek-38', type: 'objek', text: 'saya' },
+                            { id: 'objek-39', type: 'objek', text: 'kegembiraan' }
+                        ]
+                    }
+                ]
+            },
+            {
+                topic: 'Makanan Kegemaran Saya',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-24', type: 'subjek', text: 'Makanan' },
+                            { id: 'subjek-25', type: 'subjek', text: 'kegemaran' },
+                            { id: 'verb-24', type: 'kata_kerja', text: 'saya' },
+                            { id: 'verb-25', type: 'kata_kerja', text: 'ialah' },
+                            { id: 'objek-40', type: 'objek', text: 'nasi' },
+                            { id: 'objek-41', type: 'objek', text: 'lemak' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-26', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-26', type: 'kata_kerja', text: 'suka' },
+                            { id: 'verb-27', type: 'kata_kerja', text: 'makan' },
+                            { id: 'objek-42', type: 'objek', text: 'sambal' },
+                            { id: 'objek-43', type: 'objek', text: 'pedas' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-27', type: 'subjek', text: 'Nasi' },
+                            { id: 'subjek-28', type: 'subjek', text: 'lemak' },
+                            { id: 'verb-28', type: 'kata_kerja', text: 'selalunya' },
+                            { id: 'verb-29', type: 'kata_kerja', text: 'dihidangkan' },
+                            { id: 'objek-44', type: 'objek', text: 'dengan' },
+                            { id: 'objek-45', type: 'objek', text: 'timun' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-29', type: 'subjek', text: 'Ibu' },
+                            { id: 'subjek-30', type: 'subjek', text: 'saya' },
+                            { id: 'verb-30', type: 'kata_kerja', text: 'memasak' },
+                            { id: 'objek-46', type: 'objek', text: 'nasi' },
+                            { id: 'objek-47', type: 'objek', text: 'lemak' },
+                            { id: 'objek-48', type: 'objek', text: 'yang' },
+                            { id: 'objek-49', type: 'objek', text: 'sedap' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-31', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-31', type: 'kata_kerja', text: 'selalu' },
+                            { id: 'verb-32', type: 'kata_kerja', text: 'meminta' },
+                            { id: 'objek-50', type: 'objek', text: 'lagi' }
+                        ]
+                    }
+                ]
+            },
+            {
+                topic: 'Haiwan Peliharaan Saya',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-32', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-33', type: 'kata_kerja', text: 'mempunyai' },
+                            { id: 'objek-51', type: 'objek', text: 'seekor' },
+                            { id: 'objek-52', type: 'objek', text: 'anjing' },
+                            { id: 'objek-53', type: 'objek', text: 'yang' },
+                            { id: 'objek-54', type: 'objek', text: 'comel' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-33', type: 'subjek', text: 'Namanya' },
+                            { id: 'verb-34', type: 'kata_kerja', text: 'ialah' },
+                            { id: 'objek-55', type: 'objek', text: 'Buddy' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-34', type: 'subjek', text: 'Buddy' },
+                            { id: 'verb-35', type: 'kata_kerja', text: 'suka' },
+                            { id: 'objek-56', type: 'objek', text: 'mengejar' },
+                            { id: 'objek-57', type: 'objek', text: 'bola' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-35', type: 'subjek', text: 'Kami' },
+                            { id: 'verb-36', type: 'kata_kerja', text: 'sering' },
+                            { id: 'verb-37', type: 'kata_kerja', text: 'bermain' },
+                            { id: 'objek-58', type: 'objek', text: 'bersama-sama' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-36', type: 'subjek', text: 'Dia' },
+                            { id: 'verb-38', type: 'kata_kerja', text: 'selalu' },
+                            { id: 'verb-39', type: 'kata_kerja', text: 'menggembirakan' },
+                            { id: 'objek-59', type: 'objek', text: 'saya' }
+                        ]
+                    }
+                ]
+            },
+            {
+                topic: 'Pergi Ke Sekolah',
+                sentences: [
+                    {
+                        blocks: [
+                            { id: 'subjek-37', type: 'subjek', text: 'Setiap' },
+                            { id: 'subjek-38', type: 'subjek', text: 'pagi' },
+                            { id: 'verb-40', type: 'kata_kerja', text: 'saya' },
+                            { id: 'verb-41', type: 'kata_kerja', text: 'pergi' },
+                            { id: 'objek-60', type: 'objek', text: 'ke' },
+                            { id: 'objek-61', type: 'objek', text: 'sekolah' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-39', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-42', type: 'kata_kerja', text: 'menaiki' },
+                            { id: 'objek-62', type: 'objek', text: 'bas' },
+                            { id: 'objek-63', type: 'objek', text: 'sekolah' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-40', type: 'subjek', text: 'Di' },
+                            { id: 'subjek-41', type: 'subjek', text: 'sekolah' },
+                            { id: 'verb-43', type: 'kata_kerja', text: 'saya' },
+                            { id: 'verb-44', type: 'kata_kerja', text: 'belajar' },
+                            { id: 'objek-64', type: 'objek', text: 'banyak' },
+                            { id: 'objek-65', type: 'objek', text: 'perkara' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-42', type: 'subjek', text: 'Saya' },
+                            { id: 'verb-45', type: 'kata_kerja', text: 'berjumpa' },
+                            { id: 'objek-66', type: 'objek', text: 'dengan' },
+                            { id: 'objek-67', type: 'objek', text: 'kawan-kawan' },
+                            { id: 'objek-68', type: 'objek', text: 'saya' }
+                        ]
+                    },
+                    {
+                        blocks: [
+                            { id: 'subjek-43', type: 'subjek', text: 'Guru-guru' },
+                            { id: 'verb-46', type: 'kata_kerja', text: 'sangat' },
+                            { id: 'verb-47', type: 'kata_kerja', text: 'baik' },
+                            { id: 'objek-69', type: 'objek', text: 'dan' },
+                            { id: 'objek-70', type: 'objek', text: 'membantu' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentParagraphIndex = 0;
+        let currentSentenceIndex = 0;
+        let userSentenceBlocks = [];
+
+        // Get DOM elements
+        const muridModeBtn = document.getElementById('murid-mode-btn');
+        const guruModeBtn = document.getElementById('guru-mode-btn');
+        const muridModeContent = document.getElementById('murid-mode-content');
+        const guruModeContent = document.getElementById('guru-mode-content');
+        const sentenceArea = document.getElementById('sentence-area');
+        const paragraphDisplay = document.getElementById('paragraph-display');
+        const shuffledBlockContainer = document.getElementById('shuffled-block-container');
+        const checkBtn = document.getElementById('check-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const topicTitle = document.getElementById('topic-title');
+        const topicBtnContainer = document.getElementById('topic-btn-container');
+        const customParagraphTopic = document.getElementById('custom-paragraph-topic');
+        const customParagraphTextarea = document.getElementById('custom-paragraph-textarea');
+        const useCustomBtn = document.getElementById('use-custom-btn');
+
+        // TTS constants
+        const ttsUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=';
+        const ttsVoice = 'Kore'; 
+
+        // --- Main Game Logic Functions ---
+
+        function startGame() {
+            createTopicButtons();
+            // Load the first pre-defined paragraph
+            loadParagraph(0);
+        }
+        
+        // Create topic buttons dynamically
+        function createTopicButtons() {
+            topicBtnContainer.innerHTML = '';
+            paragraphsData.forEach((paragraph, index) => {
+                const button = document.createElement('button');
+                button.className = 'topic-btn';
+                button.textContent = paragraph.topic;
+                button.dataset.index = index;
+                button.addEventListener('click', () => {
+                    loadParagraph(index);
+                });
+                topicBtnContainer.appendChild(button);
+            });
+            updateActiveTopicButton();
+        }
+
+        // Update the active topic button's style
+        function updateActiveTopicButton() {
+            const buttons = topicBtnContainer.querySelectorAll('.topic-btn');
+            buttons.forEach((btn, index) => {
+                if (index === currentParagraphIndex) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // Load a new paragraph
+        function loadParagraph(index) {
+            currentParagraphIndex = index;
+            currentSentenceIndex = 0;
+            const currentParagraph = paragraphsData[currentParagraphIndex];
+            topicTitle.textContent = `Topik: ${currentParagraph.topic}`;
+            paragraphDisplay.innerHTML = '';
+            loadSentence();
+            checkBtn.style.display = 'inline-block';
+            updateActiveTopicButton();
+        }
+
+        // Fisher-Yates shuffle algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // Array of block color classes
+        const blockColors = ['block-color-1', 'block-color-2', 'block-color-3', 'block-color-4', 'block-color-5', 'block-color-6'];
+
+        // Load a new sentence
+        function loadSentence() {
+            // Clear the sentence area and block container
+            sentenceArea.innerHTML = '<span class="text-gray-400">Klik blok untuk meletakkan ayat di sini...</span>';
+            shuffledBlockContainer.innerHTML = '';
+            userSentenceBlocks = [];
+            feedbackMessage.textContent = '';
+            feedbackMessage.classList.remove('cheer-up');
+            checkBtn.style.display = 'inline-block';
+
+            const currentParagraph = paragraphsData[currentParagraphIndex];
+            if (currentSentenceIndex >= currentParagraph.sentences.length) {
+                // If the paragraph is complete, show a completion message and play music
+                feedbackMessage.textContent = 'Tahniah! Anda telah melengkapkan perenggan ini!';
+                feedbackMessage.classList.add('correct', 'cheer-up');
+                checkBtn.style.display = 'none';
+                playCheeringMusic(); // Play the music!
+                setTimeout(() => {
+                    feedbackMessage.textContent = 'Sila pilih topik lain untuk diteruskan.';
+                    feedbackMessage.classList.remove('cheer-up');
+                }, 2000); // Delay to remove the cheering effect
+                return;
+            }
+            const currentSentence = currentParagraph.sentences[currentSentenceIndex];
+            
+            // Shuffle the word blocks
+            const shuffledBlocks = shuffleArray([...currentSentence.blocks]);
+
+            // Dynamically create and add block elements
+            shuffledBlocks.forEach(blockData => {
+                const blockElement = document.createElement('div');
+                blockElement.id = blockData.id;
+                // Assign a random color class to each block
+                const randomColorClass = blockColors[Math.floor(Math.random() * blockColors.length)];
+                blockElement.className = `block ${blockData.type} ${randomColorClass}`;
+                blockElement.textContent = blockData.text;
+                shuffledBlockContainer.appendChild(blockElement);
+            });
+            
+            // Add click event listeners to all newly created blocks
+            const blocks = document.querySelectorAll('.block');
+            blocks.forEach(block => {
+                block.addEventListener('click', handleBlockClick);
+            });
+        }
+        
+        function handleBlockClick(e) {
+            const block = e.target;
+            
+            // Append the block to the sentence area
+            const newBlock = block.cloneNode(true);
+            newBlock.style.margin = '0.5rem';
+            sentenceArea.appendChild(newBlock);
+            block.style.display = 'none';
+
+            // Update the sentence state
+            userSentenceBlocks.push({ id: newBlock.id, type: newBlock.dataset.type, text: newBlock.textContent });
+            
+            // If the sentence area has a prompt text, hide it
+            const promptSpan = sentenceArea.querySelector('span');
+            if (promptSpan) {
+                promptSpan.style.display = 'none';
+            }
+        }
+
+        // Return the blocks from the sentence area to the shuffled container
+        function returnBlocks() {
+            shuffledBlockContainer.innerHTML = '';
+            const currentSentence = paragraphsData[currentParagraphIndex].sentences[currentSentenceIndex];
+            const shuffledBlocks = shuffleArray([...currentSentence.blocks]);
+            shuffledBlocks.forEach(blockData => {
+                const blockElement = document.createElement('div');
+                blockElement.id = blockData.id;
+                const randomColorClass = blockColors[Math.floor(Math.random() * blockColors.length)];
+                blockElement.className = `block ${blockData.type} ${randomColorClass}`;
+                blockElement.textContent = blockData.text;
+                shuffledBlockContainer.appendChild(blockElement);
+            });
+            sentenceArea.innerHTML = '<span class="text-gray-400">Klik blok untuk meletakkan ayat di sini...</span>';
+            userSentenceBlocks = [];
+            feedbackMessage.textContent = '';
+            const blocks = document.querySelectorAll('.block');
+            blocks.forEach(block => {
+                block.addEventListener('click', handleBlockClick);
+            });
+        }
+
+        // --- TTS Helper Functions ---
+        // These functions handle audio data from the TTS API
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const pcmDataSize = pcm16.byteLength;
+            const byteRate = numChannels * bitsPerSample * sampleRate / 8;
+            const blockAlign = numChannels * bitsPerSample / 8;
+
+            const buffer = new ArrayBuffer(44 + pcmDataSize);
+            const view = new DataView(buffer);
+
+            // RIFF chunk descriptor
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmDataSize, true);
+            writeString(view, 8, 'WAVE');
+            
+            // FMT sub-chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            
+            // Data sub-chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmDataSize, true);
+
+            // Write the PCM data from the Int16Array
+            for (let i = 0; i < pcm16.length; ++i) {
+                // Set 16-bit integer value (Little Endian)
+                view.setInt16(44 + i * 2, pcm16[i], true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+        
+        async function playSentenceAudio(text) {
+            try {
+                feedbackMessage.textContent = 'Menjana audio...';
+                const payload = {
+                    contents: [{
+                        parts: [{ text: text }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: ttsVoice }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+                
+                const response = await fetch(ttsUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;
+                    
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                } else {
+                    console.error('TTS API response did not contain audio data.');
+                }
+            } catch (error) {
+                console.error('Error generating or playing audio:', error);
+                feedbackMessage.textContent = 'Tidak dapat memainkan audio.';
+            }
+        }
+
+        // --- New Tone.js Music Function ---
+        function playCheeringMusic() {
+            // A simple, cheerful musical sequence
+            const synth = new Tone.Synth().toDestination();
+            const now = Tone.now();
+            synth.triggerAttackRelease('C4', '8n', now);
+            synth.triggerAttackRelease('E4', '8n', now + 0.2);
+            synth.triggerAttackRelease('G4', '8n', now + 0.4);
+            synth.triggerAttackRelease('C5', '4n', now + 0.6);
+        }
+
+        // --- Event Handlers ---
+
+        function handleCheck() {
+            feedbackMessage.textContent = '';
+            feedbackMessage.className = 'feedback-message';
+
+            const currentParagraph = paragraphsData[currentParagraphIndex];
+            const currentSentence = currentParagraph.sentences[currentSentenceIndex];
+
+            // Check if the number of blocks is correct
+            if (userSentenceBlocks.length !== currentSentence.blocks.length) {
+                feedbackMessage.textContent = `Sila susun ${currentSentence.blocks.length} blok untuk membentuk ayat.`;
+                feedbackMessage.classList.add('incomplete');
+                return;
+            }
+
+            const correctOrder = currentSentence.blocks.map(b => b.text);
+            const userOrder = userSentenceBlocks.map(b => b.text);
+            
+            const isCorrect = correctOrder.every((text, index) => text === userOrder[index]);
+
+            if (isCorrect) {
+                const sentenceText = userSentenceBlocks.map(b => b.text).join(' ');
+                
+                feedbackMessage.textContent = 'Betul! Ayat yang hebat!';
+                feedbackMessage.classList.add('correct');
+                
+                // Play audio
+                playSentenceAudio(sentenceText);
+                
+                // Add the sentence to the paragraph display area
+                const paragraphSentenceSpan = document.createElement('span');
+                paragraphSentenceSpan.className = 'paragraph-sentence';
+                paragraphSentenceSpan.textContent = sentenceText + '. ';
+                paragraphDisplay.appendChild(paragraphSentenceSpan);
+
+                currentSentenceIndex++;
+
+                if (currentSentenceIndex < paragraphsData[currentParagraphIndex].sentences.length) {
+                    setTimeout(loadSentence, 2000); // Delay loading the next sentence
+                } else {
+                    // Paragraph is complete
+                    feedbackMessage.textContent = 'Tahniah! Anda telah melengkapkan perenggan ini!';
+                    feedbackMessage.classList.add('correct', 'cheer-up');
+                    checkBtn.style.display = 'none';
+                    playCheeringMusic(); // Play the music here!
+                    setTimeout(() => {
+                        feedbackMessage.textContent = 'Sila pilih topik lain untuk diteruskan.';
+                        feedbackMessage.classList.remove('cheer-up');
+                    }, 2000);
+                }
+
+            } else {
+                feedbackMessage.textContent = 'Ayat salah. Cuba lagi!';
+                feedbackMessage.classList.add('incorrect');
+                setTimeout(returnBlocks, 1500); // Delay returning the blocks
+            }
+        }
+
+        // --- Custom Paragraph Functionality ---
+        function processCustomParagraph() {
+            const customTopic = customParagraphTopic.value.trim();
+            const customText = customParagraphTextarea.value.trim();
+            
+            // Check if both topic and text are provided
+            if (customTopic === '' || customText === '') {
+                feedbackMessage.textContent = 'Sila masukkan topik dan ayat anda.';
+                feedbackMessage.classList.add('incorrect');
+                return;
+            }
+
+            // Split the text into rows by newline
+            const rows = customText.split('\n').map(row => row.trim()).filter(row => row !== '');
+            
+            if (rows.length === 0) {
+                feedbackMessage.textContent = 'Sila masukkan ayat yang betul.';
+                feedbackMessage.classList.add('incorrect');
+                return;
+            }
+            
+            // Build the new paragraph data structure
+            const customParagraph = {
+                topic: customTopic,
+                sentences: []
+            };
+
+            let blockIdCounter = 1;
+            rows.forEach(sentenceText => {
+                // Split each row into words by space/tab characters
+                const words = sentenceText.trim().split(/\s+/);
+                
+                if (words.length > 0) {
+                    const sentenceBlocks = {
+                        blocks: words.map(word => {
+                            const id = `custom-block-${blockIdCounter++}`;
+                            // Simplify type to 'word' for custom input
+                            return { id: id, type: 'word', text: word };
+                        })
+                    };
+                    customParagraph.sentences.push(sentenceBlocks);
+                }
+            });
+
+            if (customParagraph.sentences.length > 0) {
+                // Add the custom paragraph to the game data
+                paragraphsData.push(customParagraph);
+                const customIndex = paragraphsData.length - 1;
+                
+                // Re-create topic buttons and load the new paragraph
+                createTopicButtons();
+                // Switch back to student mode and start the game with the new paragraph
+                switchMode('murid');
+                loadParagraph(customIndex);
+                feedbackMessage.textContent = 'Perenggan tersuai anda telah dimuatkan.';
+                feedbackMessage.classList.remove('incorrect');
+            } else {
+                feedbackMessage.textContent = 'Perenggan anda tidak dapat dikenalpasti. Sila semak formatnya.';
+                feedbackMessage.classList.add('incorrect');
+            }
+        }
+        
+        // --- Mode Switching Functionality ---
+        function switchMode(mode) {
+            // Hide all mode-specific content first
+            muridModeContent.classList.add('hidden-mode');
+            guruModeContent.classList.add('hidden-mode');
+            
+            // Remove active class from all mode buttons
+            muridModeBtn.classList.remove('active');
+            guruModeBtn.classList.remove('active');
+            
+            // Show the content and set the active button for the selected mode
+            if (mode === 'murid') {
+                muridModeContent.classList.remove('hidden-mode');
+                muridModeBtn.classList.add('active');
+                // Re-initialize the game for murid mode
+                startGame();
+            } else if (mode === 'guru') {
+                guruModeContent.classList.remove('hidden-mode');
+                guruModeBtn.classList.add('active');
+                // Clear the message area for guru mode
+                feedbackMessage.textContent = '';
+                feedbackMessage.classList.remove('incorrect');
+            }
+        }
+        
+        // --- Initialization and Event Binding ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Start the game in student mode by default
+            switchMode('murid');
+        });
+        
+        checkBtn.addEventListener('click', handleCheck);
+        resetBtn.addEventListener('click', () => loadParagraph(currentParagraphIndex));
+        useCustomBtn.addEventListener('click', processCustomParagraph);
+        muridModeBtn.addEventListener('click', () => switchMode('murid'));
+        guruModeBtn.addEventListener('click', () => switchMode('guru'));
+    </script>
+</body>
+</html>
